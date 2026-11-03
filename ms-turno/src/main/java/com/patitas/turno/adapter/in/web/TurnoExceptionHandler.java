@@ -1,9 +1,6 @@
 package com.patitas.turno.adapter.in.web;
 
-import com.patitas.turno.domain.exception.MascotaNotFoundException;
-import com.patitas.turno.domain.exception.TurnoNotFoundException;
-import com.patitas.turno.domain.exception.TurnoSuperpuestoException;
-import com.patitas.turno.domain.exception.VeterinarioNotFoundException;
+import com.patitas.turno.domain.exception.*;
 import feign.FeignException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -46,6 +43,11 @@ public class TurnoExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(TurnoSuperpuestoException.class)
     public ResponseEntity<ProblemDetail> handleConflict(TurnoSuperpuestoException exception) {
         return problem(HttpStatus.CONFLICT, "Conflicto de turno", exception.getMessage());
+    }
+
+    @ExceptionHandler(ServicioNoDisponibleException.class)
+    public ResponseEntity<ProblemDetail> manejarServicioNoDisponible(ServicioNoDisponibleException ex){
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Servicio no disponible", ex.getMessage());
     }
 
     @Override
