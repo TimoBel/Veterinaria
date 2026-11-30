@@ -17,6 +17,7 @@
         <module>ms-mascota</module>
         <module>ms-veterinario</module>
         <module>ms-turno</module>
+        <module>ms-auth</module>
         <module>eureka-server</module>
         <module>config-server</module>
         <module>api-gateway</module>

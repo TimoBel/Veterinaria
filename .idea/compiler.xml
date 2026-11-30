@@ -9,6 +9,7 @@
         <module name="ms-dueno" />
         <module name="ms-duenio" />
         <module name="config-server" />
+        <module name="ms-auth" />
         <module name="ms-veterinario" />
         <module name="api-gateway" />
         <module name="ms-mascota" />
@@ -22,6 +23,7 @@
       <module name="api-gateway" options="-parameters" />
       <module name="config-server" options="-parameters" />
       <module name="eureka-server" options="-parameters" />
+      <module name="ms-auth" options="-parameters" />
       <module name="ms-duenio" options="-parameters" />
       <module name="ms-dueno" options="-parameters" />
       <module name="ms-mascota" options="-parameters" />
