@@ -9,6 +9,7 @@ public interface DuenioRepositoryPort {
  //quiero buscar por nombre HQL
     Optional<Duenio> buscarPorNombre(String nombre);
     Optional<Duenio> buscarPorEmail(String email);
+    Optional<Duenio> buscarPorCedula(String cedula);
     Optional<Duenio> buscarPorNombreYApellido(String nombre, String apellido);
     boolean existePorEmail(String email);
     boolean existePorNombre(String nombre);

@@ -1,12 +1,15 @@
 package com.patitas.dueno.adapter.out.persistence;
 
 import com.patitas.dueno.domain.model.Duenio;
+import com.patitas.dueno.domain.exception.DuplicateCedulaException;
 import com.patitas.dueno.domain.port.out.DuenioRepositoryPort;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,6 +31,10 @@ public interface DuenioRepository extends JpaRepository<Duenio, Long>, DuenioRep
     Optional<Duenio> buscarPorEmail(@Param("email") String email);
 
     @Override
+    @Query("SELECT d FROM Duenio d WHERE d.cedula = :cedula")
+    Optional<Duenio> buscarPorCedula(@Param("cedula") String cedula);
+
+    @Override
     @Query("SELECT d FROM Duenio d WHERE d.nombre = :nombre AND d.apellido = :apellido")
     Optional<Duenio> buscarPorNombreYApellido(@Param("nombre") String nombre,
                                               @Param("apellido") String apellido);
@@ -47,7 +54,16 @@ public interface DuenioRepository extends JpaRepository<Duenio, Long>, DuenioRep
 
     @Override
     default Duenio guardar(Duenio duenio) {
-        return save(duenio);
+        try {
+            return saveAndFlush(duenio);
+        } catch (DataIntegrityViolationException exception) {
+            // MySQL 1062 indica una clave duplicada. La cedula es el campo unico del duenio.
+            if (exception.getMostSpecificCause() instanceof SQLException sqlException
+                    && sqlException.getErrorCode() == 1062) {
+                throw new DuplicateCedulaException(duenio.getCedula());
+            }
+            throw exception;
+        }
     }
 
     @Override

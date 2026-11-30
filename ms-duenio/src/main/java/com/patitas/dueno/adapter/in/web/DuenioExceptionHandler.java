@@ -1,6 +1,7 @@
 package com.patitas.dueno.adapter.in.web;
 
 import com.patitas.dueno.domain.exception.DuenioNotFoundException;
+import com.patitas.dueno.domain.exception.DuplicateCedulaException;
 import com.patitas.dueno.domain.exception.DuplicateEmailException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
@@ -30,6 +31,13 @@ public class DuenioExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DuplicateEmailException.class)
     public ResponseEntity<ErrorResponse> handleDuplicateEmail(
             DuplicateEmailException exception, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                crearError(HttpStatus.CONFLICT, exception.getMessage(), request.getRequestURI()));
+    }
+
+    @ExceptionHandler(DuplicateCedulaException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateCedula(
+            DuplicateCedulaException exception, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(
                 crearError(HttpStatus.CONFLICT, exception.getMessage(), request.getRequestURI()));
     }

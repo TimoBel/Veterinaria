@@ -1,6 +1,7 @@
 package com.patitas.dueno.application;
 
 import com.patitas.dueno.domain.exception.DuenioNotFoundException;
+import com.patitas.dueno.domain.exception.DuplicateCedulaException;
 import com.patitas.dueno.domain.exception.DuplicateEmailException;
 import com.patitas.dueno.domain.model.Duenio;
 import com.patitas.dueno.domain.port.in.DuenioService;
@@ -28,6 +29,7 @@ public class DuenioServiceImpl implements DuenioService {
         if (duenioRepository.existePorEmail(duenio.getEmail())) {
             throw new DuplicateEmailException(duenio.getEmail());
         }
+        validarCedulaDisponible(duenio.getCedula(), null);
         return duenioRepository.guardar(duenio);
     }
 
@@ -39,6 +41,7 @@ public class DuenioServiceImpl implements DuenioService {
         if (duenioConEmail != null && !id.equals(duenioConEmail.getId())) {
             throw new DuplicateEmailException(duenio.getEmail());
         }
+        validarCedulaDisponible(duenio.getCedula(), id);
         duenioExistente.setNombre(duenio.getNombre());
         duenioExistente.setApellido(duenio.getApellido());
         duenioExistente.setTelefono(duenio.getTelefono());
@@ -61,5 +64,12 @@ public class DuenioServiceImpl implements DuenioService {
             throw new DuenioNotFoundException(id);
         }
         return duenio;
+    }
+
+    private void validarCedulaDisponible(String cedula, Long id) {
+        Duenio existente = duenioRepository.buscarPorCedula(cedula).orElse(null);
+        if (existente != null && !existente.getId().equals(id)) {
+            throw new DuplicateCedulaException(cedula);
+        }
     }
 }
