@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: ms-auth
+  config:
+    import: "optional:configserver:http://localhost:8888"
   datasource:
     url: jdbc:mysql://localhost:3306/patitas_auth
     username: "${AUTH_DB_USERNAME:root}"
