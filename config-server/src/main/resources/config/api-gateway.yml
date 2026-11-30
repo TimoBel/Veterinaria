@@ -23,6 +23,11 @@ spring:
               enabled: true            # auto-descubre servicios de Eureka
               lower-case-service-id: true
           routes:
+            - id: ms-auth
+              uri: lb://ms-auth
+              predicates:
+                - Path=/auth/**
+
             - id: ms-dueno
               uri: lb://ms-duenio
               predicates:
