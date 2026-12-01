@@ -18,6 +18,7 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.nio.charset.StandardCharsets;
+import java.security.Principal;
 
 @Component
 public class AuthenticationFilter implements GlobalFilter, Ordered {
@@ -59,7 +60,11 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         }
 
         ServerHttpRequest authenticatedRequest = request.mutate().header(AUTH_USER_HEADER, username).build();
-        return chain.filter(exchange.mutate().request(authenticatedRequest).build());
+        Principal principal = () -> username;
+        return chain.filter(exchange.mutate()
+                .request(authenticatedRequest)
+                .principal(Mono.just(principal))
+                .build());
     }
 
     @Override

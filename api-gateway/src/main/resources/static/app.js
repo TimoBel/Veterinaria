@@ -49,6 +49,13 @@ const tableBody = document.querySelector("#table-body");
 const message = document.querySelector("#message");
 const saveButton = document.querySelector("#save");
 const state = { section: "duenos", records: [], references: {}, editingId: null, busy: false, loaded: false, pendingAction: null };
+const authForm = document.querySelector("#auth-form");
+const authFields = document.querySelector("#auth-fields");
+const authMessage = document.querySelector("#auth-message");
+const authSubmit = document.querySelector("#auth-submit");
+const authMode = document.querySelector("#auth-mode");
+let registering = false;
+let token = null;
 
 function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -69,17 +76,64 @@ function clearMessage() {
     document.querySelector("#confirmation").classList.add("d-none");
 }
 
+function showAuthMessage(text = "") {
+    authMessage.textContent = text;
+    authMessage.hidden = !text;
+}
+
+function setAuthMode(createAccount) {
+    registering = createAccount;
+    document.querySelector("#auth-title").textContent = registering ? "Crear una cuenta" : "Iniciar sesión";
+    authSubmit.textContent = registering ? "Registrarme" : "Entrar";
+    authMode.textContent = registering ? "Ya tengo cuenta" : "Crear una cuenta";
+    authForm.elements.password.autocomplete = registering ? "new-password" : "current-password";
+    authForm.elements.password.value = "";
+    showAuthMessage();
+}
+
+function setSession(newToken) {
+    token = newToken;
+    document.querySelector("#account").hidden = Boolean(token);
+    document.querySelector("#workspace").hidden = !token;
+    document.querySelector("#session-controls").hidden = !token;
+}
+
+function endSession(text) {
+    setSession(null);
+    clearMessage();
+    state.records = [];
+    state.references = {};
+    state.loaded = false;
+    state.editingId = null;
+    tableBody.replaceChildren();
+    fieldsContainer.replaceChildren();
+    setAuthMode(false);
+    showAuthMessage(text);
+    authForm.elements.username.focus();
+}
+
 async function request(path, method = "GET", data) {
+    const requestToken = path.startsWith("/api/") ? token : null;
+    const headers = { Accept: "application/json" };
+    if (data !== undefined) headers["Content-Type"] = "application/json";
+    if (requestToken) headers.Authorization = `Bearer ${requestToken}`;
     let response;
     try {
-        response = await fetch(`/api/${path}`, {
+        response = await fetch(path, {
             method,
-            headers: { Accept: "application/json", ...(data === undefined ? {} : { "Content-Type": "application/json" }) },
+            headers,
             body: data === undefined ? undefined : JSON.stringify(data)
         });
     } catch {
         throw new Error("No se pudo conectar con la aplicación. Volvé a intentarlo.");
     }
+    if (response.status === 401 && requestToken) {
+        const text = "Volvé a iniciar sesión para continuar.";
+        if (token === requestToken) endSession(text);
+        throw new Error(text);
+    }
+    if (response.status === 401 && path === "/auth/login") throw new Error("Usuario o contraseña incorrectos.");
+    if (response.status === 409 && path === "/auth/register") throw new Error("Ese nombre de usuario ya está en uso.");
     if (response.status === 204) return null;
     const text = await response.text();
     let body;
@@ -106,7 +160,7 @@ function missingDependencies() {
 
 function setBusy(busy) {
     state.busy = busy;
-    document.querySelectorAll("#navigation button, #refresh, #reset-form, #table-body button, #confirmation button").forEach(button => {
+    document.querySelectorAll("#navigation button, #logout, #refresh, #reset-form, #table-body button, #confirmation button").forEach(button => {
         button.disabled = busy;
     });
     const formDisabled = busy || !state.loaded || missingDependencies().length > 0;
@@ -236,7 +290,7 @@ async function loadSection() {
     renderTable("Cargando...");
     try {
         const keys = [state.section, ...config.dependencies];
-        const results = await Promise.all(keys.map(key => request(key)));
+        const results = await Promise.all(keys.map(key => request(`/api/${key}`)));
         if (!results.every(Array.isArray)) throw new Error("No se pudieron leer los listados. Volvé a intentarlo.");
         state.records = results[0];
         config.dependencies.forEach((key, index) => { state.references[key] = results[index + 1]; });
@@ -280,7 +334,7 @@ form.addEventListener("submit", async event => {
     setBusy(true);
     clearMessage();
     try {
-        await request(path, editing ? "PUT" : "POST", data);
+        await request(`/api/${path}`, editing ? "PUT" : "POST", data);
     } catch (error) {
         notify(error.message);
         setBusy(false);
@@ -317,7 +371,7 @@ document.querySelector("#confirm-action").addEventListener("click", async () => 
     clearMessage();
     setBusy(true);
     try {
-        await request(`${pending.section}/${encodeURIComponent(pending.id)}${pending.cancel ? "/cancelar" : ""}`, pending.cancel ? "PATCH" : "DELETE");
+        await request(`/api/${pending.section}/${encodeURIComponent(pending.id)}${pending.cancel ? "/cancelar" : ""}`, pending.cancel ? "PATCH" : "DELETE");
     } catch (error) {
         notify(error.message);
         setBusy(false);
@@ -327,4 +381,36 @@ document.querySelector("#confirm-action").addEventListener("click", async () => 
     if (state.loaded) notify(pending.cancel ? "Turno cancelado." : "Registro eliminado.", "success");
 });
 
-loadSection();
+authMode.addEventListener("click", () => {
+    setAuthMode(!registering);
+    authForm.elements.username.focus();
+});
+
+authForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (authFields.disabled) return;
+    const data = Object.fromEntries(new FormData(authForm));
+    const path = registering ? "/auth/register" : "/auth/login";
+    if (registering) data.rol = "ROLE_USER";
+    showAuthMessage();
+    authFields.disabled = true;
+    try {
+        const response = await request(path, "POST", data);
+        if (typeof response?.token !== "string" || !response.token) {
+            throw new Error("La aplicación no devolvió un token de acceso.");
+        }
+        authForm.reset();
+        setSession(response.token);
+    } catch (error) {
+        showAuthMessage(error.message);
+        return;
+    } finally {
+        authFields.disabled = false;
+    }
+    clearMessage();
+    document.querySelector("#section-title").focus();
+    await loadSection();
+});
+
+document.querySelector("#logout").addEventListener("click", () => endSession());
+authFields.disabled = false;
