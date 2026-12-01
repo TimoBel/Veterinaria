@@ -5,11 +5,13 @@ spring:
   application:
     name: ms-auth
   config:
-    import: "optional:configserver:http://localhost:8888"
+    import:
+      - "optional:configserver:http://localhost:8888"
+      - "optional:file:./.idea/sprint14-jwt.env[.properties]"
   datasource:
     url: jdbc:mysql://localhost:3306/patitas_auth
-    username: "${AUTH_DB_USERNAME:root}"
-    password: "${AUTH_DB_PASSWORD:}"
+    username: root
+    password: root
   jpa:
     hibernate:
       ddl-auto: update
