@@ -14,4 +14,5 @@ public interface TurnoService {
     Turno actualizar(Long id, Turno turno);
     void eliminarPorId(Long id);
     Turno cancelar(Long id);
+    String obtenerNombreDueno(Long mascotaId);
 }

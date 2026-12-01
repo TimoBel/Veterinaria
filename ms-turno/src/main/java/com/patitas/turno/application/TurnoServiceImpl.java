@@ -1,19 +1,20 @@
 package com.patitas.turno.application;
 
-import com.patitas.turno.domain.exception.MascotaNotFoundException;
-import com.patitas.turno.domain.exception.TurnoNotFoundException;
-import com.patitas.turno.domain.exception.TurnoSuperpuestoException;
-import com.patitas.turno.domain.exception.VeterinarioNotFoundException;
+import com.patitas.turno.adapter.out.feign.DuenoFeignClient;
+import com.patitas.turno.adapter.out.feign.DuenoResponse;
+import com.patitas.turno.domain.exception.*;
 import com.patitas.turno.domain.model.EstadoTurno;
 import com.patitas.turno.domain.model.Turno;
 import com.patitas.turno.domain.port.in.TurnoService;
 import com.patitas.turno.domain.port.out.MascotaServicePort;
 import com.patitas.turno.domain.port.out.TurnoRepositoryPort;
 import com.patitas.turno.domain.port.out.VeterinarioServicePort;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -23,6 +24,7 @@ public class TurnoServiceImpl implements TurnoService {
     private final TurnoRepositoryPort turnoRepository;
     private final MascotaServicePort mascotaService;
     private final VeterinarioServicePort veterinarioService;
+    private final DuenoFeignClient duenoFeignClient;
 
     @Override
     public List<Turno> listarTodos() {
@@ -59,6 +61,22 @@ public class TurnoServiceImpl implements TurnoService {
         }
         validarDisponibilidad(turno, null);
         turno.setEstado(EstadoTurno.PENDIENTE);
+
+        // PASO 2 FINAL
+        LocalDate fecha = turno.getFechaHora().toLocalDate();
+        long turnosDelDia = turnoRepository
+                .countByVeterinarioIdAndFechaHoraGreaterThanEqualAndFechaHoraLessThan(
+                        turno.getVeterinarioId(),
+                        fecha.atStartOfDay(),
+                        fecha.plusDays(1).atStartOfDay()
+                );
+
+        if (turnosDelDia >= 8) {
+            throw new ReglaNegocioException(
+                    "El veterinario ya tiene el máximo de turnos para ese día (8)"
+            );
+        }
+
         return turnoRepository.guardar(turno);
     }
 
@@ -95,6 +113,18 @@ public class TurnoServiceImpl implements TurnoService {
         if (turnoRepository.existeTurnoActivo(
                 turno.getVeterinarioId(), turno.getFechaHora(), excluirId)) {
             throw new TurnoSuperpuestoException(turno.getVeterinarioId(), turno.getFechaHora());
+        }
+    }
+
+    //PASO 3 FINAL
+    @Override
+    public String obtenerNombreDueno(Long mascotaId) {
+        try {
+            Long duenoId = mascotaService.obtenerDuenoId(mascotaId);
+            DuenoResponse dueno = duenoFeignClient.findById(duenoId);
+            return dueno.getNombre() + " " + dueno.getApellido();
+        } catch (FeignException exception) {
+            return "No disponible";
         }
     }
 }

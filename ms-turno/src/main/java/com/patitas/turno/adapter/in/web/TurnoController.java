@@ -52,7 +52,9 @@ public class TurnoController {
 
     @GetMapping("/{id}")
     public TurnoResponse buscarPorId(@PathVariable @Positive Long id) {
-        return TurnoMapper.toResponse(turnoService.buscarPorId(id));
+        TurnoResponse response = TurnoMapper.toResponse(turnoService.buscarPorId(id));
+        response.setNombreDueno(turnoService.obtenerNombreDueno(response.getMascotaId()));
+        return response;
     }
 
     @PostMapping

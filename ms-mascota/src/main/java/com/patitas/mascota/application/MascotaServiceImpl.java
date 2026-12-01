@@ -8,6 +8,9 @@ import com.patitas.mascota.domain.port.out.MascotaRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.patitas.mascota.domain.exception.ValidacionException;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 import java.util.List;
 import java.util.Objects;
@@ -40,6 +43,18 @@ public class MascotaServiceImpl implements MascotaService {
     @Override
     @Transactional
     public Mascota registrar(Mascota mascota) {
+        LocalDate fechaNacimiento = mascota.getFechaNacimiento();
+        if (fechaNacimiento == null) {
+            throw new ValidacionException("La fecha de nacimiento es obligatoria");
+        }
+
+        long diasDeVida = ChronoUnit.DAYS.between(fechaNacimiento, LocalDate.now());
+        if (diasDeVida < 30) {
+            throw new ValidacionException(
+                    "La mascota debe tener al menos 30 días de vida para ser registrada"
+            );
+        }
+
         validarNombreDuplicado(null, mascota);
         return mascotaRepository.guardar(mascota);
     }
@@ -48,6 +63,19 @@ public class MascotaServiceImpl implements MascotaService {
     @Transactional
     public Mascota actualizar(Long id, Mascota mascota) {
         Mascota mascotaExistente = buscarPorId(id);
+
+        LocalDate fechaNacimiento = mascota.getFechaNacimiento();
+        if (fechaNacimiento == null) {
+            throw new ValidacionException("La fecha de nacimiento es obligatoria");
+        }
+
+        long diasDeVida = ChronoUnit.DAYS.between(fechaNacimiento, LocalDate.now());
+        if (diasDeVida < 30) {
+            throw new ValidacionException(
+                    "La mascota debe tener al menos 30 días de vida para ser registrada"
+            );
+        }
+
         validarNombreDuplicado(id, mascota);
         mascotaExistente.setNombre(mascota.getNombre());
         mascotaExistente.setEspecie(mascota.getEspecie());

@@ -21,7 +21,8 @@ public final class TurnoMapper {
     public static TurnoResponse toResponse(Turno turno) {
         return new TurnoResponse(
                 turno.getId(), turno.getFechaHora(), turno.getMascotaId(),
-                turno.getVeterinarioId(), turno.getMotivo(), turno.getEstado()
+                turno.getVeterinarioId(), turno.getMotivo(), turno.getEstado(),
+                null
         );
     }
 }

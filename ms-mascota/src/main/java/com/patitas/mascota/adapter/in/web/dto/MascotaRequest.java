@@ -23,7 +23,7 @@ public class MascotaRequest {
     @Size(max = 255, message = "La raza no puede superar los 255 caracteres")
     private String raza;
 
-    @NotNull(message = "La fecha de nacimiento es obligatoria")
+//    @NotNull(message = "La fecha de nacimiento es obligatoria")
     @PastOrPresent(message = "La fecha de nacimiento no puede ser futura")
     private LocalDate fechaNacimiento;
 

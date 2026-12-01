@@ -26,6 +26,11 @@ public class MascotaFeignAdapter implements MascotaServicePort {
         }
     }
 
+    @Override
+    public Long obtenerDuenoId(Long mascotaId) {
+        return client.findById(mascotaId).getDuenoId();
+    }
+
     private boolean fallbackMascota(Long mascotaId, Throwable ex){
         throw new ServicioNoDisponibleException("Mascota");
     }

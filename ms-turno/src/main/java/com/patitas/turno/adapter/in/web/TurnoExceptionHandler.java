@@ -50,6 +50,11 @@ public class TurnoExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Servicio no disponible", ex.getMessage());
     }
 
+    @ExceptionHandler(ReglaNegocioException.class)
+    public ResponseEntity<ProblemDetail> handleReglaNegocio(ReglaNegocioException exception) {
+        return problem(HttpStatus.CONFLICT, "Error de negocio", exception.getMessage());
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception, HttpHeaders headers,

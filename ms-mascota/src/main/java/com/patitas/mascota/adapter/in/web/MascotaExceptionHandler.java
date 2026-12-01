@@ -2,6 +2,7 @@ package com.patitas.mascota.adapter.in.web;
 
 import com.patitas.mascota.domain.exception.DuplicateMascotaException;
 import com.patitas.mascota.domain.exception.MascotaNotFoundException;
+import com.patitas.mascota.domain.exception.ValidacionException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -35,6 +36,15 @@ public class MascotaExceptionHandler extends ResponseEntityExceptionHandler {
         );
         problem.setTitle("Mascota duplicada");
         return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+    }
+
+    @ExceptionHandler(ValidacionException.class)
+    public ResponseEntity<ProblemDetail> handleValidacionException(ValidacionException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, exception.getMessage()
+        );
+        problem.setTitle("Error de validación");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(problem);
     }
 
     @Override
